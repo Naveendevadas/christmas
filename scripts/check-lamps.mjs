@@ -69,6 +69,10 @@ async function checkSite() {
     const got = await call();
     if (!got.res.ok || !Array.isArray(got.body?.lanterns)) return explain(got);
     ok(`site answered: ${got.body.lanterns.length} lamp${got.body.lanterns.length === 1 ? "" : "s"} shared`);
+    const sc = await fetch(url.replace(/lanterns$/, "scores"), { headers: { "x-family-code": code } });
+    const scBody = await sc.json().catch(() => null);
+    if (sc.ok && Array.isArray(scBody?.top)) ok(`game leaderboard answered: ${scBody.top.length} player${scBody.top.length === 1 ? "" : "s"}`);
+    else bad(`game leaderboard did not answer (HTTP ${sc.status})`, "check that api/scores.js was deployed; see Vercel > Logs for 'score storage:'");
     if (post) {
       const put = await call({ method: "POST", body: JSON.stringify({ name: "Lamp check", wish: "Testing the shared lamps" }) });
       if (!put.res.ok) return put.res.status === 429 ? bad("too many lamps from this computer just now", "wait 10 minutes") : explain(put);

@@ -7,8 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "check:db": "node --env-file-if-exists=.env.local scripts/check-lamps.mjs db",
-    "check:site": "node --env-file-if-exists=.env.local scripts/check-lamps.mjs site"
+    "check:db": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/check-lamps.mjs db",
+    "check:site": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/check-lamps.mjs site"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

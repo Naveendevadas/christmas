@@ -25,6 +25,15 @@ export function startSmoothScroll() {
   };
 }
 
+/* While the sleigh game is open the film behind it holds still: no scrolling,
+   no automatic fireworks. */
+export const game = { open: false };
+export function setGameOpen(on) {
+  game.open = on;
+  if (lenis) on ? lenis.stop() : lenis.start();
+  document.documentElement.classList.toggle("is-playing", on);
+}
+
 export function scrollToEl(target) {
   if (lenis) lenis.scrollTo(target, { duration: 2 });
   else if (typeof target === "number") window.scrollTo({ top: target, behavior: "smooth" });

@@ -176,6 +176,23 @@
 }
 .ft-wish button:hover { transform: translateY(-1px); box-shadow: 0 8px 24px -6px rgba(255, 107, 107, 0.6); }
 .ft-tip { margin: 12px 0 0; opacity: 0; font: 500 12px var(--mono); letter-spacing: 0.06em; color: rgba(255, 243, 230, 0.55); }
+.ft-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 22px;
+  opacity: 0;
+  padding: 12px 20px 12px 14px;
+  border: 1px solid rgba(255, 211, 107, 0.5);
+  border-radius: 999px;
+  background: rgba(255, 211, 107, 0.1);
+  color: var(--cream);
+  font: 700 15px var(--head);
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+.ft-play:hover { background: rgba(255, 211, 107, 0.2); transform: translateY(-1px); }
+.ft-play__icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, var(--accent-1), var(--accent-2)); color: var(--ink); font-size: 11px; padding-left: 2px; }
 
 .ft-lantern { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .ft-lantern__body {

@@ -1,9 +1,14 @@
-import { useEffect, useRef } from "react";
+import { lazy, memo, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import KeepThinking from "./components/KeepThinking.jsx";
 import SparkleTrail from "./components/SparkleTrail.jsx";
 import { Snowfall } from "./components/Decor.jsx";
 import { gsap, useGSAP, startSmoothScroll, ScrollTrigger } from "./lib/motion.js";
 import "./sections.css";
+
+// the sleigh game loads only when someone presses Play
+const SkyRun = lazy(() => import("./components/SkyRun.jsx"));
+// the film never needs to redraw when the game opens or closes
+const Film = memo(KeepThinking);
 
 /* Candy-cane progress bar along the top: how far through the film you are */
 function ScrollProgress() {
@@ -19,6 +24,9 @@ function ScrollProgress() {
 }
 
 export default function App() {
+  const [playing, setPlaying] = useState(false);
+  const play = useCallback(() => setPlaying(true), []);
+  const close = useCallback(() => setPlaying(false), []);
   useEffect(() => {
     const stop = startSmoothScroll();
     // Fonts change text widths, so re-measure the pinned film once they load
@@ -29,9 +37,14 @@ export default function App() {
   return (
     <main>
       <ScrollProgress />
-      <KeepThinking />
+      <Film onPlay={play} />
       <Snowfall count={60} />
       <SparkleTrail />
+      {playing && (
+        <Suspense fallback={null}>
+          <SkyRun onClose={close} />
+        </Suspense>
+      )}
     </main>
   );
 }

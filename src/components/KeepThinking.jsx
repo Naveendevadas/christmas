@@ -3,7 +3,8 @@ import { SantaHat } from "./Decor.jsx";
 import { SleighGroup } from "./SantaSleigh.jsx";
 import { FirTree, treePoints, treeTiers, quadPoints, seeded } from "./Scenery.jsx";
 import { createFireworks } from "./Fireworks.js";
-import { gsap, useGSAP, reduceMotion, scrollToEl, trail } from "../lib/motion.js";
+import { gsap, useGSAP, reduceMotion, scrollToEl, trail, game } from "../lib/motion.js";
+import { familyApi } from "../lib/family.js";
 import "./KeepThinking.css";
 
 /*
@@ -223,40 +224,11 @@ const lanternKey = (l) => `${l.name}\n${l.wish}`;
 /* Shared lanterns (when hosted on Vercel with storage set up): everyone opening the
    family link (…/?family=CODE) sees everyone's lanterns. Without a code, or if the
    server is not reachable, the page quietly keeps using this browser's lanterns only. */
-const FAMILY_KEY = "xmas-family";
-function familyCode() {
-  try {
-    const fromUrl = new URLSearchParams(window.location.search).get("family");
-    if (fromUrl) {
-      writeStore(FAMILY_KEY, fromUrl.slice(0, 64));
-      return fromUrl.slice(0, 64);
-    }
-  } catch {
-    /* no URL access: fall through */
-  }
-  return readStore(FAMILY_KEY, "");
-}
 async function fetchShared() {
-  const code = familyCode();
-  if (!code) return null;
-  try {
-    const res = await fetch("/api/lanterns", { headers: { "x-family-code": code } });
-    if (!res.ok) return null;
-    const data = await res.json();
-    return Array.isArray(data.lanterns) ? data.lanterns.filter(isLantern) : null;
-  } catch {
-    return null;
-  }
+  const data = await familyApi("/api/lanterns");
+  return Array.isArray(data?.lanterns) ? data.lanterns.filter(isLantern) : null;
 }
-function postShared(data) {
-  const code = familyCode();
-  if (!code) return;
-  fetch("/api/lanterns", {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-family-code": code },
-    body: JSON.stringify(data),
-  }).catch(() => {});
-}
+const postShared = (data) => familyApi("/api/lanterns", data);
 // tells the wish form how many lanterns are in the sky, without re-rendering the scene
 const COUNT_EVENT = "xmas:lantern-count";
 
@@ -460,7 +432,7 @@ function WishForm({ onLight, initialCount }) {
   );
 }
 
-export default function KeepThinking() {
+export default function KeepThinking({ onPlay }) {
   const root = useRef(null);
   const canvas = useRef(null);
   const lanterns = useRef(null);
@@ -780,7 +752,9 @@ export default function KeepThinking() {
         if (on && !reduceMotion) {
           fx.current.random();
           second = setTimeout(() => fx.current?.random(), 350);
-          auto = setInterval(() => fx.current?.random(), 1400);
+          auto = setInterval(() => {
+            if (!game.open) fx.current?.random();
+          }, 1400);
         }
       };
 
@@ -837,7 +811,7 @@ export default function KeepThinking() {
         .fromTo(".ft-meta", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 1 }, 91)
         .fromTo(".ft-char", { opacity: 0, yPercent: 80, rotate: 8 }, { opacity: 1, yPercent: 0, rotate: 0, stagger: 0.12, duration: 1, ease: "power3.out" }, 91.5)
         .fromTo(".ft-sub", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 1 }, 94)
-        .fromTo(".ft-signoff, .ft-wish, .ft-tip", { opacity: 0, y: 24 }, { opacity: 1, y: 0, stagger: 0.5, duration: 1 }, 95);
+        .fromTo(".ft-signoff, .ft-wish, .ft-tip, .ft-play", { opacity: 0, y: 24 }, { opacity: 1, y: 0, stagger: 0.5, duration: 1 }, 95);
 
       /* the big tree comes alive as Santa spirals up it:
          each pass across the front draws that tier's garland, left to right, under his trail;
@@ -1360,6 +1334,11 @@ export default function KeepThinking() {
           <span className="ft-heart">♥</span> {SIGN_OFF}
         </p>
         <WishForm onLight={lightLantern} initialCount={saved.length} />
+        {onPlay && (
+          <button type="button" className="ft-play" onClick={onPlay}>
+            <span className="ft-play__icon" aria-hidden="true">▶</span> Play: help Santa deliver the gifts
+          </button>
+        )}
       </div>
 
       <button className="ft-hint" onClick={() => scrollToEl(window.innerHeight * 1.5)}>
