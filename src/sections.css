@@ -41,6 +41,7 @@ main > .xm-snow { position: fixed; z-index: 40; }
   inset: 0;
   width: 100vw;
   height: 100vh;
+  height: 100lvh; /* same box as the scene, so the sparkles line up with Santa */
   z-index: 41;
   pointer-events: none;
 }

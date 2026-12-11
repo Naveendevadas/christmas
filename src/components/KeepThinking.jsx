@@ -3,7 +3,7 @@ import { SantaHat } from "./Decor.jsx";
 import { SleighGroup } from "./SantaSleigh.jsx";
 import { FirTree, treePoints, treeTiers, quadPoints, seeded } from "./Scenery.jsx";
 import { createFireworks } from "./Fireworks.js";
-import { gsap, useGSAP, reduceMotion, scrollToEl, trail, game } from "../lib/motion.js";
+import { gsap, useGSAP, reduceMotion, scrollToEl, trail, game, lite } from "../lib/motion.js";
 import { familyApi } from "../lib/family.js";
 import "./KeepThinking.css";
 
@@ -186,6 +186,10 @@ const DROP_XS = [2950, 3450, 3950]; // Santa drops a gift when he reaches these 
 const FALL = 3;
 const FIRE_AT = 93;
 const LINE_1 = "Merry Christmas";
+// soft glow around lights; phones skip it (an SVG blur is redrawn on every frame there)
+const GLOW = lite ? undefined : "url(#ft-glow)";
+// text blurs in and out on big screens, and only fades on phones
+const blur = (px) => (lite ? {} : { filter: `blur(${px}px)` });
 
 /* ---------- family settings: change these freely ---------- */
 const HERO_TITLE = "Happy Holidays"; // big opening title (the Santa hat sits on the first letter)
@@ -434,6 +438,7 @@ function WishForm({ onLight, initialCount }) {
 
 export default function KeepThinking({ onPlay }) {
   const root = useRef(null);
+  const track = useRef(null); // the tall empty block that gives the page its scroll length
   const canvas = useRef(null);
   const lanterns = useRef(null);
   const fx = useRef(null);
@@ -545,20 +550,45 @@ export default function KeepThinking({ onPlay }) {
       let parked = null;
       let lastU = null;
       let isBack = false;
+      let raysSpin;
+
+      /* Points along both paths, measured once up front. Asking the browser for a point
+         on a path (getPointAtLength) is slow, and a scroll frame needs up to a hundred of
+         them for the sparkle trail, so frames read this table instead. */
+      const LUT_STEP = 2;
+      const makeLut = (path, len) => {
+        const n = Math.ceil(len / LUT_STEP) + 1;
+        const xs = new Float32Array(n);
+        const ys = new Float32Array(n);
+        for (let i = 0; i < n; i++) {
+          const pt = path.getPointAtLength(Math.min(len, i * LUT_STEP));
+          xs[i] = pt.x;
+          ys[i] = pt.y;
+        }
+        return (L) => {
+          const f = Math.max(0, Math.min(n - 1, L / LUT_STEP));
+          const i = Math.floor(f);
+          const j = Math.min(n - 1, i + 1);
+          const k = f - i;
+          return { x: xs[i] + (xs[j] - xs[i]) * k, y: ys[i] + (ys[j] - ys[i]) * k };
+        };
+      };
+      const at1 = makeLut(path, len);
+      const at2 = makeLut(exit, exitLen);
 
       /* Sleigh angle along the path, worked out once up front (every 4 units of path).
          The angle is "unwrapped" so the loop turns a smooth full 360 degrees, and softened
          along the path. It depends only on where Santa is, never on scroll speed, so the
          flight looks identical whether you scroll slowly, fast, or backwards. */
       const STEP = 4;
-      const makeAngles = (path, len) => {
+      const makeAngles = (pointAt, len) => {
         const n = Math.ceil(len / STEP) + 1;
         const raw = new Float64Array(n);
         let prev = 0;
         for (let i = 0; i < n; i++) {
           const L = i * STEP;
-          const a = path.getPointAtLength(Math.min(len, L + 8));
-          const b = path.getPointAtLength(Math.max(0, L - 8));
+          const a = pointAt(Math.min(len, L + 8));
+          const b = pointAt(Math.max(0, L - 8));
           let ang = (Math.atan2(a.y - b.y, a.x - b.x) * 180) / Math.PI;
           while (ang - prev > 180) ang -= 360;
           while (ang - prev < -180) ang += 360;
@@ -582,8 +612,8 @@ export default function KeepThinking({ onPlay }) {
           return out[i] + (out[j] - out[i]) * (f - i);
         };
       };
-      const angle1 = makeAngles(path, len);
-      const angle2 = makeAngles(exit, exitLen);
+      const angle1 = makeAngles(at1, len);
+      const angle2 = makeAngles(at2, exitLen);
       const sizeAt = (p) => (0.92 - 0.2 * Math.min(1, p / 0.08)) * view.size;
       const smooth = (x) => {
         const t = Math.max(0, Math.min(1, x));
@@ -597,12 +627,12 @@ export default function KeepThinking({ onPlay }) {
       const pose = (u) => {
         if (u <= U1) {
           const L = (u / U1) * len;
-          const pt = path.getPointAtLength(L);
+          const pt = at1(L);
           return { x: pt.x, y: pt.y, rot: angle1(L), sx: 1, d: 1, z: 1 };
         }
         if (u >= U2) {
           const L = ((u - U2) / (1 - U2)) * exitLen;
-          const pt = exit.getPointAtLength(L);
+          const pt = at2(L);
           return { x: pt.x, y: pt.y, rot: angle2(L), sx: 1, d: 1, z: 1 };
         }
         const f = (u - U1) / (U2 - U1);
@@ -721,7 +751,7 @@ export default function KeepThinking({ onPlay }) {
         trail.oy = view.oy;
         const du = lastU === null ? 0 : p - lastU;
         if (Math.abs(du) > 1e-6 && !park) {
-          const n = Math.min(200, Math.ceil(Math.abs(du) * 1500));
+          const n = Math.min(120, Math.ceil(Math.abs(du) * 1500));
           for (let k = 1; k <= n; k++) {
             const ok = pose(lastU + (du * k) / n);
             if (ok.z > 0.25) trail.points.push(tailOf(ok, sizeAt(lastU + (du * k) / n)));
@@ -765,6 +795,7 @@ export default function KeepThinking({ onPlay }) {
         });
         drops.forEach((d, i) => houseEls[i]?.classList.toggle("is-lit", t >= d.t + FALL));
         setLive(t >= FIRE_AT);
+        raysSpin?.paused(t < SPIRAL_T[1]);
         // lanterns glow in the sky for the whole flight, once Santa leaves the workshop
         root.current.classList.toggle("is-sky", t >= 6);
       };
@@ -782,15 +813,18 @@ export default function KeepThinking({ onPlay }) {
       };
       window.addEventListener("resize", onResize);
 
-      /* ---- the film: scroll plays this one timeline ---- */
+      /* ---- the film: scroll plays this one timeline ----
+         The scene is position: fixed and never moves; scrolling the track below plays it.
+         (Pinning swapped the scene between normal and fixed positioning, which made it jump
+         and stick on phones, most of all in iOS rubber-band scrolling at the top.) */
       const tl = gsap.timeline({
         defaults: { ease: "none" },
         onUpdate: () => onTime(tl.time()),
-        scrollTrigger: { trigger: root.current, start: "top top", end: "+=1500%", scrub: 1.5, pin: true, anticipatePin: 1 },
+        scrollTrigger: { trigger: track.current, start: "top top", end: "bottom bottom", scrub: 1.5 },
       });
       tl.to(proxy, { p: 1, duration: T, ease: "power1.inOut", onUpdate: () => render(proxy.p) }, 0)
         // opening titles leave
-        .to(".ft-titleWrap", { yPercent: -60, opacity: 0, filter: "blur(10px)", duration: 4, ease: "power1.in" }, 0)
+        .to(".ft-titleWrap", { yPercent: -60, opacity: 0, ...blur(10), duration: 4, ease: "power1.in" }, 0)
         .to(".ft-hint", { opacity: 0, duration: 1 }, 0)
         // one sky: sunset into night
         .to(".ft-sun", { y: 300, duration: 22 }, 0)
@@ -846,11 +880,12 @@ export default function KeepThinking({ onPlay }) {
       // captions along the way
       const caps = q(".ft-cap");
       [[5, 16], [24, 40], [46, 57], [77, 90]].forEach(([a, b], i) => {
-        tl.fromTo(caps[i], { opacity: 0, y: 40, filter: "blur(10px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 2, ease: "power2.out" }, a);
-        tl.to(caps[i], { opacity: 0, y: -40, filter: "blur(10px)", duration: 2, ease: "power2.in" }, b - 2);
+        tl.fromTo(caps[i], { opacity: 0, y: 40, ...blur(10) }, { opacity: 1, y: 0, ...blur(0), duration: 2, ease: "power2.out" }, a);
+        tl.to(caps[i], { opacity: 0, y: -40, ...blur(10), duration: 2, ease: "power2.in" }, b - 2);
       });
 
-      gsap.to(".ft-rays", { rotation: 360, duration: 60, repeat: -1, ease: "none", transformOrigin: "50% 50%" });
+      // (kept paused until the star is lit: a spinning invisible group still repaints the scene)
+      raysSpin = gsap.to(".ft-rays", { rotation: 360, duration: 60, repeat: -1, ease: "none", transformOrigin: "50% 50%", paused: true });
 
       if (reduceMotion)
         return () => {
@@ -988,6 +1023,8 @@ export default function KeepThinking({ onPlay }) {
   };
 
   return (
+    <>
+    <div className="ft-track" ref={track} aria-hidden="true" />
     <section className="ft" ref={root} onClick={onClick}>
       <svg className="ft-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <defs>
@@ -1099,9 +1136,18 @@ export default function KeepThinking({ onPlay }) {
             </g>
           ))}
         </g>
-        <g className="ft-aurora" filter="url(#ft-blur60)" opacity="0">
-          <path className="ft-aurora__band" d="M-100 260 C 200 120, 500 330, 800 200 S 1400 120, 1900 240 L1900 330 C 1400 210, 1100 300, 800 290 S 200 230, -100 360 Z" fill="url(#ft-auroraG)" />
-        </g>
+        {lite ? (
+          // the same band without a 40px blur: soft edges from stacked see-through strokes
+          <g className="ft-aurora" opacity="0" fill="none" stroke="url(#ft-auroraG)" strokeLinecap="round" strokeOpacity="0.09">
+            {[170, 150, 130, 112, 95, 79, 64, 50, 37, 25].map((w) => (
+              <path key={w} d="M-100 300 C 200 170, 500 320, 800 245 S 1400 165, 1900 285" strokeWidth={w} />
+            ))}
+          </g>
+        ) : (
+          <g className="ft-aurora" filter="url(#ft-blur60)" opacity="0">
+            <path className="ft-aurora__band" d="M-100 260 C 200 120, 500 330, 800 200 S 1400 120, 1900 240 L1900 330 C 1400 210, 1100 300, 800 290 S 200 230, -100 360 Z" fill="url(#ft-auroraG)" />
+          </g>
+        )}
         <g data-depth="10">
           <circle className="ft-sunGlow" cx="760" cy="640" r="560" fill="url(#ft-sunG)" />
           <circle className="ft-sun" cx="760" cy="620" r="86" fill="#ffe3a8" />
@@ -1183,7 +1229,7 @@ export default function KeepThinking({ onPlay }) {
               <WorkshopLights />
               <path d="M262 528 Q580 650 880 548" fill="none" stroke="#2a1a10" strokeWidth="2" />
               {/* lights pulse in four groups (one animation per group, not per bulb) */}
-              <g filter="url(#ft-glow)">
+              <g filter={GLOW}>
                 {[0, 1, 2, 3].map((k) => (
                   <g key={k} className="ft-pulse" style={{ animationDelay: `${-k * 0.4}s` }}>
                     {art.bulbs.map((b, i) => (i % 4 === k ? <ellipse key={i} className="ft-bulb" data-i={i} cx={b.x} cy={b.y + 7} rx="5" ry="7" fill={BULBS[k]} /> : null))}
@@ -1191,7 +1237,7 @@ export default function KeepThinking({ onPlay }) {
                   </g>
                 ))}
               </g>
-              <polygon className="ft-heroStar" points="118,312 127,336 152,336 132,351 140,376 118,361 96,376 104,351 84,336 109,336" fill="url(#ft-gold)" filter="url(#ft-glow)" />
+              <polygon className="ft-heroStar" points="118,312 127,336 152,336 132,351 140,376 118,361 96,376 104,351 84,336 109,336" fill="url(#ft-gold)" filter={GLOW} />
             </g>
             <g data-span="2450 4380">
               {HOUSES.map((h, i) => HouseLights(h, i))}
@@ -1215,7 +1261,7 @@ export default function KeepThinking({ onPlay }) {
                 <path key={i} className="ft-garland" d={d} />
               ))}
             </g>
-            <g filter="url(#ft-glow)">
+            <g filter={GLOW}>
               {[0, 1, 2, 3].map((k) => (
                 <g key={k} className="ft-pulse" style={{ animationDelay: `${-k * 0.45}s` }}>
                   {art.treeLights.map((p, i) => (i % 4 === k ? <circle key={i} className="ft-tlight" data-i={i} data-y={p.y} cx={p.x} cy={p.y} r={2.6 + p.r * 2} fill={BULBS[k]} opacity="0" /> : null))}
@@ -1234,7 +1280,7 @@ export default function KeepThinking({ onPlay }) {
               );
             })}
             <g transform={`translate(${BIG_TREE.x} ${BIG_TOP - 6}) scale(1.6)`}>
-              <polygon className="ft-bigStar" points="0,-26 8,-8 27,-8 12,4 18,24 0,12 -18,24 -12,4 -27,-8 -8,-8" fill="url(#ft-gold)" filter="url(#ft-glow)" />
+              <polygon className="ft-bigStar" points="0,-26 8,-8 27,-8 12,4 18,24 0,12 -18,24 -12,4 -27,-8 -8,-8" fill="url(#ft-gold)" filter={GLOW} />
             </g>
             </g>
           </g>
@@ -1348,5 +1394,6 @@ export default function KeepThinking({ onPlay }) {
         Scroll to fly with Santa
       </button>
     </section>
+    </>
   );
 }

@@ -2,7 +2,7 @@ import { lazy, memo, Suspense, useCallback, useEffect, useRef, useState } from "
 import KeepThinking from "./components/KeepThinking.jsx";
 import SparkleTrail from "./components/SparkleTrail.jsx";
 import { Snowfall } from "./components/Decor.jsx";
-import { gsap, useGSAP, startSmoothScroll, ScrollTrigger } from "./lib/motion.js";
+import { gsap, useGSAP, startSmoothScroll, ScrollTrigger, lite } from "./lib/motion.js";
 import "./sections.css";
 
 // the sleigh game loads only when someone presses Play
@@ -38,7 +38,7 @@ export default function App() {
     <main>
       <ScrollProgress />
       <Film onPlay={play} />
-      <Snowfall count={60} />
+      <Snowfall count={lite ? 32 : 60} />
       <SparkleTrail />
       {playing && (
         <Suspense fallback={null}>

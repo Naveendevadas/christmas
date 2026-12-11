@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { trail, reduceMotion } from "../lib/motion.js";
+import { trail, reduceMotion, canvasDpr } from "../lib/motion.js";
 
 /*
   The magic behind Santa's sleigh, drawn on one full-screen canvas:
@@ -27,16 +27,21 @@ export default function SparkleTrail() {
     let w = 0;
     let h = 0;
     let raf;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = canvasDpr();
     const parts = []; // dust, in scene units
     const ribbon = []; // recent sleigh points [{x, y, age}], scene units
     let seen = -1;
     let drawn = false;
     let frame = 0;
 
+    // sized from the element itself: on phones innerHeight changes as the address bar
+    // slides, and a buffer that no longer matches the element stretches the drawing
     const resize = () => {
-      w = window.innerWidth;
-      h = window.innerHeight;
+      const cw = canvas.clientWidth || window.innerWidth;
+      const ch = canvas.clientHeight || window.innerHeight;
+      if (cw === w && ch === h) return;
+      w = cw;
+      h = ch;
       canvas.width = w * dpr;
       canvas.height = h * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

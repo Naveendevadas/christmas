@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { setGameOpen } from "../lib/motion.js";
+import { setGameOpen, canvasDpr } from "../lib/motion.js";
 import { familyApi, familyCode, saveName, savedName } from "../lib/family.js";
 import "./SkyRun.css";
 
@@ -54,7 +54,7 @@ function createGame(canvas, events) {
   const stars = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random() * 0.9, r: Math.random() * 1.3 + 0.3, p: Math.random() * 6 }));
 
   const resize = () => {
-    dpr = Math.min(2, window.devicePixelRatio || 1);
+    dpr = canvasDpr();
     W = canvas.clientWidth;
     H = canvas.clientHeight;
     canvas.width = Math.round(W * dpr);

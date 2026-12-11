@@ -9,6 +9,15 @@ gsap.registerPlugin(ScrollTrigger, MotionPathPlugin, useGSAP);
 export const reduceMotion =
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/* Phones and tablets: blur filters and soft glows are drawn on the CPU there (Safari above
+   all) and every frame repaints the whole scene, so they get a lighter version of the
+   same look. html.lite lets the CSS do the same. */
+export const lite =
+  typeof window !== "undefined" && window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+if (lite) document.documentElement.classList.add("lite");
+// canvases: a sharp enough picture without drawing 9 pixels for every CSS pixel
+export const canvasDpr = () => Math.min(window.devicePixelRatio || 1, lite ? 1.5 : 2);
+
 /* Smooth scrolling, kept in step with GSAP's clock so pinned scenes never jitter. */
 let lenis = null;
 export function startSmoothScroll() {

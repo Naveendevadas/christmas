@@ -7,9 +7,11 @@ const PALETTES = [
   ["#4ade80", "#ffd36b", "#ffffff"],
 ];
 
+import { canvasDpr } from "../lib/motion.js";
+
 export function createFireworks(canvas) {
   const ctx = canvas.getContext("2d");
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = canvasDpr();
   let w = 0;
   let h = 0;
   let raf = null;
@@ -18,6 +20,7 @@ export function createFireworks(canvas) {
 
   const resize = () => {
     const r = canvas.getBoundingClientRect();
+    if (r.width === w && r.height === h) return;
     w = r.width;
     h = r.height;
     canvas.width = w * dpr;
