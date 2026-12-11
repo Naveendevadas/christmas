@@ -1,0 +1,7 @@
+node_modules
+dist
+.vercel
+
+# secrets: the Atlas link and family code stay on your computer and in Vercel only
+.env
+.env.*

@@ -1,0 +1,107 @@
+/* ================= Global ================= */
+:root {
+  --night: #0b1026;
+  --plum: #1a0d2a;
+  --wine: #5a0610;
+  --cream: #fff3e6;
+  --gold: #f3d88e;
+  --accent-1: #ffd36b;
+  --accent-2: #ff6b6b;
+  --ink: #141922;
+  --mono: "Geist Mono", ui-monospace, Consolas, monospace;
+  --head: "Geist", "Inter", system-ui, sans-serif;
+  --body: "Inter", system-ui, sans-serif;
+}
+
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+body {
+  background: var(--night);
+  color: var(--cream);
+  font-family: var(--body);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+main { position: relative; }
+
+.grad {
+  background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Snow and sparkle overlays sit above every section */
+main > .xm-snow { position: fixed; z-index: 40; }
+.trail {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 41;
+  pointer-events: none;
+}
+
+.progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  z-index: 50;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  background: repeating-linear-gradient(-45deg, #e8212b 0 10px, #fff 10px 20px);
+  box-shadow: 0 0 12px rgba(255, 80, 80, 0.6);
+  animation: candy 1s linear infinite;
+}
+@keyframes candy { to { background-position: 28px 0; } }
+
+/* ================= Sleigh ================= */
+.sleigh .s { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.sleigh .s--leg { stroke: #5c3820; stroke-width: 3.4; }
+.sleigh .s--antler { stroke: #e2c595; stroke-width: 2.4; }
+.sleigh .s--strap { stroke: #d4202a; stroke-width: 3; }
+.sleigh .s--rein { stroke: #f3d88e; stroke-width: 1.6; }
+.sleigh .s--ribbon { stroke: #f3d88e; stroke-width: 2.5; }
+.sleigh .s--arm { stroke: #c8141d; stroke-width: 7; }
+.sleigh .s--trim { stroke: #f3d88e; stroke-width: 3; }
+.sleigh .s--runner { stroke: #f3d88e; stroke-width: 4; }
+.sleigh .f--fur { fill: #8a5530; }
+.sleigh .f--belly { fill: #c99a6a; }
+.sleigh .f--eye { fill: #1a0d06; }
+.sleigh .f--sack { fill: #a77b4f; }
+.sleigh .f--giftA { fill: #3fbf6e; }
+.sleigh .f--giftB { fill: #3a9bdc; }
+.sleigh .f--coat { fill: #d4202a; }
+.sleigh .f--fur-white, .sleigh .f--beard { fill: #fff; }
+.sleigh .f--skin { fill: #f3c6a5; }
+.sleigh .f--mitten { fill: #2a1a12; }
+.sleigh .f--sleigh { fill: #b0121b; }
+.rd__nose { fill: #4a2a14; }
+.rd__nose--lead { fill: #ff3b3b; filter: drop-shadow(0 0 4px #ff3b3b) drop-shadow(0 0 10px #ff6b6b); animation: nose 1.2s ease-in-out infinite; }
+@keyframes nose { 50% { opacity: 0.6; } }
+
+/* galloping legs */
+.rd__legs { transform-box: fill-box; animation: gallop 0.55s ease-in-out infinite alternate; animation-delay: var(--d); }
+.rd__legs--front { transform-origin: 0% 0%; --a: -22deg; --b: 18deg; }
+.rd__legs--back { transform-origin: 100% 0%; --a: 20deg; --b: -16deg; }
+@keyframes gallop {
+  from { transform: rotate(var(--a)); }
+  to { transform: rotate(var(--b)); }
+}
+
+/* silhouette version (seen against the moon) */
+.sleigh--sil { color: #120914; }
+.sleigh--sil .f { fill: currentColor; }
+.sleigh--sil .s { stroke: currentColor; }
+.sleigh--sil .rd__nose--lead { fill: #ff3b3b; }
+
+
+/* ================= Reduced motion ================= */
+@media (prefers-reduced-motion: reduce) {
+  .rd__legs, .progress, .rd__nose--lead { animation: none !important; }
+}
